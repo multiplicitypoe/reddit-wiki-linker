@@ -28,10 +28,10 @@ RUN set -eux; \
     pip install --no-cache-dir --only-binary=:all: $extra -r /app/requirements.txt
 
 COPY src /app/src
-COPY data/extra_terms.txt /app/data/extra_terms.txt
 
 RUN addgroup --system app \
     && adduser --system --ingroup app app \
+    && mkdir -p /app/data \
     && chown -R app:app /app/data
 
 ENV PYTHONPATH=/app/src
