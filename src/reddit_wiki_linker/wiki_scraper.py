@@ -162,7 +162,17 @@ def _parse_definition_line(
     il_names = _IL_RE.findall(content)
     wikilink_matches = _WIKILINK_RE.findall(content)
 
-    if il_names:
+    first_il_pos = content.lower().find('{{il|')
+    first_wl_pos = content.find('[[')
+    # Prefer whichever marker appears first; if a wikilink leads, use it as primary
+    # even when il templates are also present (e.g. "[[Cast on Crit]] ... {{il|Comet}}")
+    wikilink_leads = (
+        wikilink_matches
+        and first_wl_pos != -1
+        and (first_il_pos == -1 or first_wl_pos < first_il_pos)
+    )
+
+    if il_names and not wikilink_leads:
         if len(il_names) == 1:
             full_name = il_names[0].strip()
         else:

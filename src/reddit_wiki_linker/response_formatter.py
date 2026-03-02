@@ -5,7 +5,7 @@ from __future__ import annotations
 from .matcher import MatchSet
 from .models import MatchResult, TermEntry
 
-_BOT_FOOTER = "^(I am a bot. | [Learn more](https://github.com/multiplicitypoe/reddit-wiki-linker))"
+_BOT_FOOTER = "^(I am a bot.)"
 
 
 def format_reply(match_sets: list[MatchSet], max_terms: int = 10) -> str | None:
@@ -70,7 +70,7 @@ def format_title_reply(match_sets: list[MatchSet], max_terms: int = 10) -> str |
     if not lines:
         return None
 
-    body = "**Acronyms used in this post:**\n" + "\n".join(
+    body = "**Acronyms used in this post:**\n\n" + "\n".join(
         f"- {line}" for line in lines
     )
     return f"{body}\n\n{_BOT_FOOTER}"
