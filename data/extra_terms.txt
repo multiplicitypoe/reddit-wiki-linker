@@ -1,0 +1,66 @@
+# Extra acronym/term definitions not yet on the poewiki Community Shorthand page.
+# These supplement the wiki data and will eventually be migrated to the wiki.
+#
+# Format (pipe-separated):
+# ABBREV | Full Name | Description | wiki_url | aliases (comma-sep) | category
+#
+# Aliases: alternate ways people search for this term (e.g. old names, alternate spellings)
+# Leave fields blank if unknown, but ABBREV and Full Name are required.
+#
+# --- Sourced from r/PathOfExileBuilds discussion (reddit.com/r/PathOfExileBuilds/comments/1rh9vfs/) ---
+# These are community-confirmed acronyms that aren't in the wiki yet.
+
+# WED / EDwA — same stat, two names. WED is the old legacy acronym from "Weapon Elemental Damage".
+# The gem was renamed to "Elemental Damage with Attacks Support" but WED stuck.
+WED | Elemental Damage with Attacks Support | Legacy acronym from "Weapon Elemental Damage". Gem was renamed but abbreviation stuck. | https://www.poewiki.net/wiki/Elemental_Damage_with_Attacks_Support | EDwA,EDWA | skill
+EDwA | Elemental Damage with Attacks Support | Current acronym for Elemental Damage with Attacks Support. Also known as WED (legacy name). | https://www.poewiki.net/wiki/Elemental_Damage_with_Attacks_Support | WED,EDWA | skill
+
+# GC — ambiguous: used for both Glacial Cascade and General's Cry depending on context/era
+GC | General's Cry | Warcry that mirrors socketed melee skills. Context-dependent: veterans may mean Glacial Cascade. | https://www.poewiki.net/wiki/General%27s_Cry | gcry | skill
+GC | Glacial Cascade | Cold spell that fires projectiles in a line. Legacy meaning of GC before General's Cry. | https://www.poewiki.net/wiki/Glacial_Cascade | | skill
+
+# pRAW — Ranged Attack Warbringer (animated weapon build variant using ranged attacks)
+pRAW | Ranged Attack Warbringer | Animate Weapon build variant using ranged animated weapons. Often just called "ranged AW". | | ranged AW | mechanic
+
+# BAMA — Blink Arrow / Mirror Arrow (minion builds using both skills on cooldown)
+BAMA | Blink Arrow Mirror Arrow | Build archetype using both Blink Arrow and Mirror Arrow for minions. | | | mechanic
+
+# HRoC — Holy Relic of Conviction
+HRoC | Holy Relic of Conviction | Transfigured version of Holy Relic with Conviction of Power theme. | https://www.poewiki.net/wiki/Holy_Relic_of_Conviction | | skill
+
+# RMR — Reduced Mana Reservation (old name) / now Mana Reservation Efficiency
+RMR | Mana Reservation Efficiency | Legacy acronym from "Reduced Mana Reservation". Stat was renamed but RMR stuck. | | | mechanic
+
+# KBOC — Kinetic Blast of Clustering
+KBoC | Kinetic Blast of Clustering | Transfigured wand attack skill, fires projectiles that cluster on hit. | https://www.poewiki.net/wiki/Kinetic_Blast_of_Clustering | KBOC | skill
+
+# SRS — already on wiki, adding as backup
+SRS | Summon Raging Spirits | Spell that summons flaming skulls to attack nearby enemies. | https://www.poewiki.net/wiki/Summon_Raging_Spirits | | skill
+
+# PConc / PBoD — long-established transfigured gem abbreviations
+PConc | Poisonous Concoction | Attack using a flask as a thrown projectile. Popular league starter. | https://www.poewiki.net/wiki/Poisonous_Concoction | | skill
+PBoD | Penance Brand of Dissipation | Transfigured brand skill that stores energy and detonates. | https://www.poewiki.net/wiki/Penance_Brand_of_Dissipation | | skill
+
+# PCOC — Power Charge on Critical (support gem), sometimes confused with PConc
+PCoC | Power Charge on Critical Strike Support | Support gem that grants power charges on critical strikes. Note: PCOC sometimes mistakenly used for Poisonous Concoction. | https://www.poewiki.net/wiki/Power_Charge_on_Critical_Strike_Support | PCOC | skill
+
+# EB — Eldritch Battery (or Energy Blade — ambiguous)
+EB | Eldritch Battery | Keystone that converts energy shield into mana. Ambiguous with Energy Blade. | https://www.poewiki.net/wiki/Eldritch_Battery | | mechanic
+
+# EE — Elemental Equilibrium (or Ephemeral Edge — ambiguous)
+EE | Elemental Equilibrium | Keystone that gives enemies resistances to elements you hit with, and weakness to others. | https://www.poewiki.net/wiki/Elemental_Equilibrium | | mechanic
+
+# MB — Mageblood
+MB | Mageblood | Unique belt that makes utility flasks always active. | https://www.poewiki.net/wiki/Mageblood | | item
+
+# CI — Chaos Inoculation
+CI | Chaos Inoculation | Keystone that sets max life to 1 and grants chaos immunity. | https://www.poewiki.net/wiki/Chaos_Inoculation | | mechanic
+
+# CWS — Cast when Stunned
+CWS | Cast when Stunned Support | Support gem that triggers linked spells when the player is stunned. | https://www.poewiki.net/wiki/Cast_when_Stunned_Support | | skill
+
+# IC — Immortal Call
+IC | Immortal Call | Guard skill that grants brief physical immunity. Often used with CWDT. | https://www.poewiki.net/wiki/Immortal_Call | | skill
+
+# LMP — Lesser Multiple Projectiles (old name, gem renamed to Multiple Projectiles)
+LMP | Multiple Projectiles Support | Support gem adding projectiles. Legacy name was "Lesser Multiple Projectiles" — LMP still widely used. | https://www.poewiki.net/wiki/Multiple_Projectiles_Support | MP | skill

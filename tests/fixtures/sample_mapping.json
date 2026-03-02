@@ -1,0 +1,79 @@
+[
+  {
+    "term_id": "coc_cast_on_critical_strike_support",
+    "abbreviation": "CoC",
+    "full_name": "Cast on Critical Strike Support",
+    "description": "Triggers socketed spells when you land a critical strike with a linked attack.",
+    "wiki_url": "https://www.poewiki.net/wiki/Cast_On_Critical_Strike_Support",
+    "category": "skill",
+    "aliases": ["cast on crit"],
+    "disambiguation_note": "the support gem",
+    "source": "poewiki"
+  },
+  {
+    "term_id": "coc_chains_of_command",
+    "abbreviation": "CoC",
+    "full_name": "Chains of Command",
+    "description": "Unique body armour that animates weapons socketed into it.",
+    "wiki_url": "https://www.poewiki.net/wiki/Chains_of_Command",
+    "category": "item",
+    "aliases": [],
+    "disambiguation_note": "the unique body armour",
+    "source": "poewiki"
+  },
+  {
+    "term_id": "bv_blade_vortex",
+    "abbreviation": "BV",
+    "full_name": "Blade Vortex",
+    "description": "Ethereal blades orbit the caster, dealing physical damage to nearby enemies.",
+    "wiki_url": "https://www.poewiki.net/wiki/Blade_Vortex",
+    "category": "skill",
+    "aliases": [],
+    "disambiguation_note": "",
+    "source": "poewiki"
+  },
+  {
+    "term_id": "srs_summon_raging_spirits",
+    "abbreviation": "SRS",
+    "full_name": "Summon Raging Spirits",
+    "description": "Summons flaming skulls that fly toward enemies and deal fire damage.",
+    "wiki_url": "https://www.poewiki.net/wiki/Summon_Raging_Spirits",
+    "category": "skill",
+    "aliases": [],
+    "disambiguation_note": "",
+    "source": "poewiki"
+  },
+  {
+    "term_id": "wed_elemental_damage_with_attacks_support",
+    "abbreviation": "WED",
+    "full_name": "Elemental Damage with Attacks Support",
+    "description": "Legacy acronym from 'Weapon Elemental Damage'. Gem renamed but WED stuck.",
+    "wiki_url": "https://www.poewiki.net/wiki/Elemental_Damage_with_Attacks_Support",
+    "category": "skill",
+    "aliases": ["EDwA", "EDWA"],
+    "disambiguation_note": "",
+    "source": "manual"
+  },
+  {
+    "term_id": "gc_generals_cry",
+    "abbreviation": "GC",
+    "full_name": "General's Cry",
+    "description": "Warcry that mirrors socketed melee skills. Context-dependent: veterans may mean Glacial Cascade.",
+    "wiki_url": "https://www.poewiki.net/wiki/General%27s_Cry",
+    "category": "skill",
+    "aliases": ["gcry"],
+    "disambiguation_note": "the warcry",
+    "source": "manual"
+  },
+  {
+    "term_id": "ci_chaos_inoculation",
+    "abbreviation": "CI",
+    "full_name": "Chaos Inoculation",
+    "description": "Keystone that sets maximum life to 1 and grants immunity to chaos damage.",
+    "wiki_url": "https://www.poewiki.net/wiki/Chaos_Inoculation",
+    "category": "mechanic",
+    "aliases": [],
+    "disambiguation_note": "",
+    "source": "poewiki"
+  }
+]
