@@ -266,7 +266,11 @@ class WikiLinkerBot:
 
             # Title format if any title acronyms triggered, otherwise regular reply
             if title_acronyms:
-                reply_body = format_title_reply(all_match_sets, settings.max_terms_per_reply)
+                reply_body = format_title_reply(
+                    all_match_sets,
+                    settings.max_terms_per_reply,
+                    shorthand_url=settings.wiki_shorthand_url,
+                )
             else:
                 reply_body = format_reply(all_match_sets, settings.max_terms_per_reply)
 
