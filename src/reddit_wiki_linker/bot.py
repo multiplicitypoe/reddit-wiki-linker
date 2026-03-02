@@ -230,7 +230,11 @@ class WikiLinkerBot:
             if await runtime.store.is_processed(runtime.setup_id, post.fullname):
                 continue
 
-            title_acronyms = extract_title_acronyms(post.title, known_abbrevs)
+            title_acronyms = extract_title_acronyms(
+                post.title,
+                known_abbrevs,
+                exclude=frozenset(runtime.settings.title_scan_exclude),
+            )
 
             # Bracket queries in the post body (skip empty / removed bodies)
             body_text = post.selftext

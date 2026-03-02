@@ -142,7 +142,10 @@ def _parse_shorthand_wikitext(wikitext: str, host: str) -> list[TermEntry]:
 
         if stripped.startswith(';'):
             raw = stripped[1:].strip()
-            parts = [p.strip() for p in raw.split(',')]
+            # Strip parenthetical examples before comma-splitting
+            # e.g. ";T# (T1, T3, T15, etc.)" → "T#"
+            raw_clean = re.sub(r'\s*\([^)]*\)', '', raw).strip()
+            parts = [p.strip() for p in raw_clean.split(',')]
             current_abbrev = parts[0] if parts else None
             current_aliases = [a for a in parts[1:] if a]
 
@@ -164,12 +167,18 @@ def _parse_definition_line(
 
     first_il_pos = content.lower().find('{{il|')
     first_wl_pos = content.find('[[')
-    # Prefer whichever marker appears first; if a wikilink leads, use it as primary
-    # even when il templates are also present (e.g. "[[Cast on Crit]] ... {{il|Comet}}")
-    wikilink_leads = (
+
+    # A wikilink is the "subject" only when it appears at the very start of the line
+    # (nothing meaningful before it). If text precedes the wikilink, it's embedded in
+    # a description sentence (e.g. "Out of [[Mana]]", "Free For All [[item]] allocation").
+    wikilink_is_subject = (
         wikilink_matches
         and first_wl_pos != -1
-        and (first_il_pos == -1 or first_wl_pos < first_il_pos)
+        and not content[:first_wl_pos].strip()
+    )
+    # Prefer wikilink over il template only when wikilink is the subject and comes first
+    wikilink_leads = wikilink_is_subject and (
+        first_il_pos == -1 or first_wl_pos < first_il_pos
     )
 
     if il_names and not wikilink_leads:
@@ -188,14 +197,25 @@ def _parse_definition_line(
                 # Pure compound abbreviation (e.g. BAMA = Blink Arrow + Mirror Arrow)
                 full_name = ' / '.join(n.strip() for n in il_names)
         wiki_url = f"https://{host}/wiki/{il_names[0].strip().replace(' ', '_')}"
-    elif wikilink_matches:
+    elif wikilink_is_subject:
         target, display = wikilink_matches[0]
         full_name = (display or target).strip()
         wiki_url = f"https://{host}/wiki/{target.strip().replace(' ', '_')}"
     else:
-        # Plain text definition — no linked wiki page
-        full_name = _clean_wikitext(content)
-        wiki_url = ""
+        # Plain text — wikilinks are embedded in a sentence, not the primary subject.
+        # Split on the first comma or em dash to get a short name vs description.
+        full_text = _clean_wikitext(content)
+        split_match = re.search(r'\s*[,\u2014]\s*', full_text)  # \u2014 = —
+        if split_match:
+            full_name = full_text[:split_match.start()].strip()
+        else:
+            full_name = full_text
+        # Still use the first wikilink's URL as a destination even in plain-text mode
+        if wikilink_matches:
+            target = wikilink_matches[0][0]
+            wiki_url = f"https://{host}/wiki/{target.strip().replace(' ', '_')}"
+        else:
+            wiki_url = ""
 
     if not full_name or not abbreviation:
         return None
@@ -231,12 +251,15 @@ def _build_description(content: str, full_name: str) -> str:
         return ""
     # Strip if text merely leads with the full name
     if text.lower().startswith(full_name.lower()):
-        text = re.sub(r'^[,\s.;/]+', '', text[len(full_name):]).strip()
+        # Strip leading punctuation including em dash (—) after removing the name
+        text = re.sub(r'^[,\s.;/\u2014—]+', '', text[len(full_name):]).strip()
     # Clear description if it's just restating the full_name words (e.g. compound "X / Y")
     full_words = set(re.sub(r'[^a-z0-9 ]', ' ', full_name.lower()).split())
     text_words = set(re.sub(r'[^a-z0-9 ]', ' ', text.lower()).split())
     if text_words and text_words <= full_words:
         return ""
+    # Strip matching outer parentheses: "(Ascendancy trial)" → "Ascendancy trial"
+    text = re.sub(r'^\((.+)\)$', r'\1', text)
     return text
 
 

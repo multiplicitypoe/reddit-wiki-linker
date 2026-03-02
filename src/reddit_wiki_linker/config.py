@@ -36,6 +36,13 @@ def _env_int(name: str, default: int) -> int:
         return default
 
 
+def _env_list(name: str, default: list[str]) -> list[str]:
+    raw = os.getenv(name)
+    if not raw or not raw.strip():
+        return default
+    return [item.strip() for item in raw.split(",") if item.strip()]
+
+
 def _env_bool(name: str, default: bool) -> bool:
     raw = os.getenv(name)
     if raw is None:
@@ -84,6 +91,7 @@ class Settings:
     # Storage
     db_path: str
     extra_terms_path: str
+    title_scan_exclude: list[str]
 
     # Multi-server
     multi_server_config_path: str | None
@@ -114,6 +122,7 @@ class SettingsOverrides:
     discord_notification_channel_id: int | None | object = UNSET
     db_path: str | object = UNSET
     extra_terms_path: str | object = UNSET
+    title_scan_exclude: list[str] | object = UNSET
 
 
 @dataclass(frozen=True)
@@ -137,6 +146,7 @@ class ResolvedSettings:
     discord_notification_channel_id: int | None
     db_path: str
     extra_terms_path: str
+    title_scan_exclude: list[str]
     demo_mode: bool
     debug_logs: bool
 
@@ -178,6 +188,7 @@ def load_settings() -> Settings:
         discord_notification_channel_id=int(notification_ch) if notification_ch else None,
         db_path=_env("DB_PATH", "data/reddit_wiki_linker.sqlite3"),
         extra_terms_path=_env("EXTRA_TERMS_PATH", "data/extra_terms.txt"),
+        title_scan_exclude=_env_list("TITLE_SCAN_EXCLUDE", []),
         multi_server_config_path=config_path,
         server_overrides=overrides,
         demo_mode=_env_bool("DEMO_MODE", False),
@@ -227,6 +238,7 @@ def _parse_overrides(setup_id: str, d: dict) -> SettingsOverrides:
         discord_notification_channel_id=_as_optional_int(d, "discord_notification_channel_id"),
         db_path=_as_optional_str(d, "db_path"),
         extra_terms_path=_as_optional_str(d, "extra_terms_path"),
+        title_scan_exclude=d.get("title_scan_exclude", UNSET),
     )
 
 
@@ -283,6 +295,7 @@ def resolve_settings(
         discord_notification_channel_id=_resolve_value(overrides.discord_notification_channel_id, base.discord_notification_channel_id),
         db_path=_resolve_value(overrides.db_path, base.db_path),
         extra_terms_path=_resolve_value(overrides.extra_terms_path, base.extra_terms_path),
+        title_scan_exclude=_resolve_value(overrides.title_scan_exclude, base.title_scan_exclude),
         demo_mode=base.demo_mode,
         debug_logs=base.debug_logs,
     )

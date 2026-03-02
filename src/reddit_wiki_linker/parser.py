@@ -67,15 +67,23 @@ def extract_bracket_queries(text: str) -> list[BracketQuery]:
     return results
 
 
-def extract_title_acronyms(title: str, known_abbreviations: frozenset[str]) -> list[str]:
+def extract_title_acronyms(
+    title: str,
+    known_abbreviations: frozenset[str],
+    exclude: frozenset[str] = frozenset(),
+) -> list[str]:
     """
     Scan a post title for recognized acronyms.
 
     Returns list of recognized abbreviation strings (case-preserved as in known_abbreviations).
     Only returns acronyms that are in the known_abbreviations set (case-insensitive).
+    Terms in `exclude` (case-insensitive) are suppressed.
     """
     found: list[str] = []
     seen: set[str] = set()
+
+    # Build lowercase exclusion set
+    lower_exclude = {e.lower() for e in exclude}
 
     # Build a lowercase lookup map from known abbreviations
     lower_known = {a.lower(): a for a in known_abbreviations}
@@ -87,6 +95,10 @@ def extract_title_acronyms(title: str, known_abbreviations: frozenset[str]) -> l
             continue
 
         lower_word = word.lower()
+
+        if lower_word in lower_exclude:
+            continue
+
         if lower_word in lower_known and lower_word not in seen:
             seen.add(lower_word)
             found.append(lower_known[lower_word])  # return canonical casing
