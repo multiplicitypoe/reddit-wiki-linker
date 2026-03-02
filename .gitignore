@@ -11,6 +11,7 @@ build/
 .env
 venv/
 .venv/
+multi_server_config.json
 
 # Data — SQLite DB files only; extra_terms.txt is intentionally committed
 data/*.sqlite3

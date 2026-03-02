@@ -6,7 +6,7 @@
   },
   "poe2": {
     "reddit_subreddit": "pathofexile2",
-    "wiki_shorthand_url": "https://poe2wiki.net/wiki/Guide:Community_shorthand",
+    "wiki_shorthand_url": "https://www.poe2wiki.net/wiki/Guide:Community_shorthand",
     "db_path": "data/poe2.sqlite3"
   }
 }
