@@ -2,11 +2,13 @@
   "poe1": {
     "reddit_subreddit": "pathofexile",
     "wiki_shorthand_url": "https://www.poewiki.net/wiki/Guide:Community_shorthand",
-    "db_path": "data/poe1.sqlite3"
+    "db_path": "data/poe1.sqlite3",
+    "extra_terms_path": "data/extra_terms_poe1.txt"
   },
   "poe2": {
     "reddit_subreddit": "pathofexile2",
     "wiki_shorthand_url": "https://www.poe2wiki.net/wiki/Guide:Community_shorthand",
-    "db_path": "data/poe2.sqlite3"
+    "db_path": "data/poe2.sqlite3",
+    "extra_terms_path": "data/extra_terms_poe2.txt"
   }
 }

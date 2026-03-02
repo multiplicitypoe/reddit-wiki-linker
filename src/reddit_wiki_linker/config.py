@@ -83,6 +83,7 @@ class Settings:
 
     # Storage
     db_path: str
+    extra_terms_path: str
 
     # Multi-server
     multi_server_config_path: str | None
@@ -112,6 +113,7 @@ class SettingsOverrides:
     wiki_request_interval_seconds: int | object = UNSET
     discord_notification_channel_id: int | None | object = UNSET
     db_path: str | object = UNSET
+    extra_terms_path: str | object = UNSET
 
 
 @dataclass(frozen=True)
@@ -134,6 +136,7 @@ class ResolvedSettings:
     wiki_request_interval_seconds: int
     discord_notification_channel_id: int | None
     db_path: str
+    extra_terms_path: str
     demo_mode: bool
     debug_logs: bool
 
@@ -174,6 +177,7 @@ def load_settings() -> Settings:
         discord_token=discord_token,
         discord_notification_channel_id=int(notification_ch) if notification_ch else None,
         db_path=_env("DB_PATH", "data/reddit_wiki_linker.sqlite3"),
+        extra_terms_path=_env("EXTRA_TERMS_PATH", "data/extra_terms.txt"),
         multi_server_config_path=config_path,
         server_overrides=overrides,
         demo_mode=_env_bool("DEMO_MODE", False),
@@ -222,6 +226,7 @@ def _parse_overrides(setup_id: str, d: dict) -> SettingsOverrides:
         wiki_request_interval_seconds=_as_optional_int(d, "wiki_request_interval_seconds"),
         discord_notification_channel_id=_as_optional_int(d, "discord_notification_channel_id"),
         db_path=_as_optional_str(d, "db_path"),
+        extra_terms_path=_as_optional_str(d, "extra_terms_path"),
     )
 
 
@@ -277,6 +282,7 @@ def resolve_settings(
         wiki_request_interval_seconds=_resolve_value(overrides.wiki_request_interval_seconds, base.wiki_request_interval_seconds),
         discord_notification_channel_id=_resolve_value(overrides.discord_notification_channel_id, base.discord_notification_channel_id),
         db_path=_resolve_value(overrides.db_path, base.db_path),
+        extra_terms_path=_resolve_value(overrides.extra_terms_path, base.extra_terms_path),
         demo_mode=base.demo_mode,
         debug_logs=base.debug_logs,
     )

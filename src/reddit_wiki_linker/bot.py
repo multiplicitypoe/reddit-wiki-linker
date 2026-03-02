@@ -217,6 +217,8 @@ class WikiLinkerBot:
             await asyncio.sleep(runtime.settings.poll_interval_seconds)
 
     async def _poll_titles_once(self, runtime: SetupRuntime) -> None:
+        from .models import BracketQuery
+
         settings = runtime.settings
         posts = await runtime.reddit.fetch_new_posts(
             settings.reddit_subreddit, limit=50
@@ -228,21 +230,46 @@ class WikiLinkerBot:
             if await runtime.store.is_processed(runtime.setup_id, post.fullname):
                 continue
 
-            found = extract_title_acronyms(post.title, known_abbrevs)
-            if not found:
+            title_acronyms = extract_title_acronyms(post.title, known_abbrevs)
+
+            # Bracket queries in the post body (skip empty / removed bodies)
+            body_text = post.selftext
+            body_queries: list = []
+            if body_text and body_text not in ("[removed]", "[deleted]"):
+                body_queries = extract_bracket_queries(body_text)
+
+            if not title_acronyms and not body_queries:
                 await runtime.store.mark_processed(runtime.setup_id, post.fullname)
                 continue
 
-            # Build match sets for found acronyms
-            from .models import BracketQuery
-            queries = [BracketQuery(raw_text=a, normalized=a.lower()) for a in found]
-            match_sets = [runtime.matcher.match(q) for q in queries]
-            reply_body = format_title_reply(match_sets, settings.max_terms_per_reply)
+            # Build combined match set, deduplicating by normalized query
+            seen: set[str] = set()
+            all_match_sets = []
+
+            for acr in title_acronyms:
+                norm = acr.lower()
+                if norm not in seen:
+                    seen.add(norm)
+                    q = BracketQuery(raw_text=acr, normalized=norm)
+                    all_match_sets.append(runtime.matcher.match(q))
+
+            for q in body_queries:
+                if q.normalized not in seen:
+                    seen.add(q.normalized)
+                    all_match_sets.append(runtime.matcher.match(q))
+
+            all_match_sets = await self._fill_wiki_lookups(all_match_sets, runtime)
+
+            # Title format if any title acronyms triggered, otherwise regular reply
+            if title_acronyms:
+                reply_body = format_title_reply(all_match_sets, settings.max_terms_per_reply)
+            else:
+                reply_body = format_reply(all_match_sets, settings.max_terms_per_reply)
 
             if reply_body:
                 logger.info(
-                    "[%s] Auto-reply to post title %s: found %s",
-                    runtime.setup_id, post.fullname, found,
+                    "[%s] Auto-reply to post %s: title_acronyms=%s body_queries=%d",
+                    runtime.setup_id, post.fullname, title_acronyms, len(body_queries),
                 )
                 reply_fullname = await runtime.reddit.reply_to_post(post.fullname, reply_body)
                 await runtime.store.mark_processed(
@@ -323,8 +350,8 @@ class WikiLinkerBot:
             request_interval=settings.wiki_request_interval_seconds,
         )
 
-        # Also load extra terms from the text file
-        extra_terms = _load_extra_terms()
+        # Also load extra terms from the per-setup file
+        extra_terms = _load_extra_terms(runtime.settings.extra_terms_path)
         all_terms = terms + extra_terms
 
         if all_terms:
@@ -385,9 +412,9 @@ async def _record_usage(runtime: SetupRuntime, match_sets: list) -> None:
 # Extra terms file loader
 # ------------------------------------------------------------------
 
-def _load_extra_terms() -> list[TermEntry]:
-    """Load manually-curated terms from data/extra_terms.txt."""
-    extra_file = Path("data/extra_terms.txt")
+def _load_extra_terms(path: str) -> list[TermEntry]:
+    """Load manually-curated terms from the given pipe-delimited text file."""
+    extra_file = Path(path)
     if not extra_file.exists():
         return []
 
@@ -427,7 +454,7 @@ def _load_extra_terms() -> list[TermEntry]:
                 source="manual",
             ))
 
-    logger.debug("Loaded %d extra terms from %s", len(terms), extra_file)
+    logger.debug("Loaded %d extra terms from %s", len(terms), path)
     return terms
 
 
