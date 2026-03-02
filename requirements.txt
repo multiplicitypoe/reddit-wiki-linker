@@ -4,4 +4,3 @@ aiosqlite>=0.20.0
 python-dotenv>=1.0.1
 rapidfuzz>=3.6.1
 mwclient>=0.10.1
-mwparserfromhell>=0.6.6

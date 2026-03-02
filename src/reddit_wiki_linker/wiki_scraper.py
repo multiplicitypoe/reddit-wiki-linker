@@ -18,7 +18,6 @@ from typing import TYPE_CHECKING
 from urllib.parse import urlparse
 
 import mwclient
-import mwparserfromhell
 
 from .models import TermEntry
 
@@ -118,126 +117,129 @@ async def scrape_shorthand_page(
 # Wikitext parsing
 # ------------------------------------------------------------------
 
+# {{il|Item Name}} or {{il|Item Name|display text}}
+_IL_RE = re.compile(r'\{\{il\|([^|}]+)(?:\|[^}]*)?\}\}', re.IGNORECASE)
+# [[Target#section|Display]] or [[Target|Display]] or [[Target]]
+_WIKILINK_RE = re.compile(r'\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|([^\]]*))?\]\]')
+
+
 def _parse_shorthand_wikitext(wikitext: str, host: str) -> list[TermEntry]:
     """
     Parse the community shorthand page wikitext into TermEntry objects.
 
-    The page uses a standard MediaWiki table with columns:
-    Shorthand | Full name | Description | Notes
+    The page uses MediaWiki definition list syntax:
+      ;ABBREV       (or ;abbrev1, abbrev2 for aliases)
+      : definition  (one or more lines; multiple = ambiguous meanings)
+
+    Definitions use {{il|Item Name}} for item links and [[Page]] for wiki links.
     """
-    parsed = mwparserfromhell.parse(wikitext)
     terms: list[TermEntry] = []
+    current_abbrev: str | None = None
+    current_aliases: list[str] = []
 
-    for table in parsed.filter_tags(matches="table"):
-        rows = _extract_table_rows(str(table))
-        if not rows or len(rows) < 2:
-            continue
+    for line in wikitext.splitlines():
+        stripped = line.strip()
 
-        # Detect column positions from header
-        header = rows[0]
-        col_abbrev = _find_col(header, ["shorthand", "abbreviation", "acronym", "short"])
-        col_name = _find_col(header, ["full name", "full", "name", "term", "expansion"])
-        col_desc = _find_col(header, ["description", "notes", "meaning", "explanation", "use"])
+        if stripped.startswith(';'):
+            raw = stripped[1:].strip()
+            parts = [p.strip() for p in raw.split(',')]
+            current_abbrev = parts[0] if parts else None
+            current_aliases = [a for a in parts[1:] if a]
 
-        if col_abbrev is None or col_name is None:
-            continue
-
-        for row in rows[1:]:
-            if len(row) <= max(col_abbrev, col_name):
-                continue
-
-            abbreviation = _clean_cell(row[col_abbrev])
-            full_name_raw = row[col_name]
-            full_name = _clean_cell(full_name_raw)
-            description = _clean_cell(row[col_desc]) if col_desc is not None and col_desc < len(row) else ""
-
-            if not abbreviation or not full_name:
-                continue
-
-            # Extract wiki link from the full name cell
-            wiki_url = _extract_wiki_link(full_name_raw, host)
-
-            term_id = _make_term_id(abbreviation, full_name)
-            terms.append(TermEntry(
-                term_id=term_id,
-                abbreviation=abbreviation,
-                full_name=full_name,
-                description=description,
-                wiki_url=wiki_url,
-                category=_guess_category(full_name, description),
-                aliases=(),
-                disambiguation_note="",
-                source="poewiki",
-            ))
+        elif stripped.startswith(':') and current_abbrev:
+            content = stripped[1:].strip()
+            entry = _parse_definition_line(content, current_abbrev, current_aliases, host)
+            if entry:
+                terms.append(entry)
 
     return terms
 
 
-def _extract_table_rows(table_wikitext: str) -> list[list[str]]:
-    """Extract rows from a wikitext table as list-of-cell-lists."""
-    rows: list[list[str]] = []
-    current_row: list[str] = []
-    in_header = False
+def _parse_definition_line(
+    content: str, abbreviation: str, aliases: list[str], host: str
+) -> TermEntry | None:
+    """Parse a single definition line (`: content`) into a TermEntry."""
+    il_names = _IL_RE.findall(content)
+    wikilink_matches = _WIKILINK_RE.findall(content)
 
-    for line in table_wikitext.splitlines():
-        stripped = line.strip()
+    if il_names:
+        if len(il_names) == 1:
+            full_name = il_names[0].strip()
+        else:
+            # Check for descriptive text alongside multiple item links
+            leftover = _IL_RE.sub('', content)
+            leftover = _WIKILINK_RE.sub('', leftover)
+            leftover = re.sub(r'<[^>]+>', '', leftover)
+            leftover = re.sub(r'^[,\s./]+|[,\s./]+$', '', leftover).strip()
+            if leftover:
+                # Descriptive context — first item is primary name
+                full_name = il_names[0].strip()
+            else:
+                # Pure compound abbreviation (e.g. BAMA = Blink Arrow + Mirror Arrow)
+                full_name = ' / '.join(n.strip() for n in il_names)
+        wiki_url = f"https://{host}/wiki/{il_names[0].strip().replace(' ', '_')}"
+    elif wikilink_matches:
+        target, display = wikilink_matches[0]
+        full_name = (display or target).strip()
+        wiki_url = f"https://{host}/wiki/{target.strip().replace(' ', '_')}"
+    else:
+        # Plain text definition — no linked wiki page
+        full_name = _clean_wikitext(content)
+        wiki_url = ""
 
-        if stripped.startswith("|-"):
-            # Row separator — save current row and start new
-            if current_row:
-                rows.append(current_row)
-            current_row = []
-            in_header = False
+    if not full_name or not abbreviation:
+        return None
 
-        elif stripped.startswith("!"):
-            # Header cells
-            in_header = True
-            cells = stripped[1:].split("!!")
-            current_row.extend(c.strip() for c in cells)
+    description = _build_description(content, full_name)
 
-        elif stripped.startswith("|") and not stripped.startswith("|+") and not stripped.startswith("|}"):
-            # Data cells
-            cells = stripped[1:].split("||")
-            current_row.extend(c.strip() for c in cells)
-
-    if current_row:
-        rows.append(current_row)
-
-    return rows
+    return TermEntry(
+        term_id=_make_term_id(abbreviation, full_name),
+        abbreviation=abbreviation,
+        full_name=full_name,
+        description=description,
+        wiki_url=wiki_url,
+        category=_guess_category(full_name, description),
+        aliases=tuple(aliases),
+        disambiguation_note="",
+        source="poewiki",
+    )
 
 
-def _clean_cell(cell: str) -> str:
-    """Strip wikitext markup from a cell value."""
-    # Remove wikitext link syntax [[target|label]] -> label (or target if no label)
-    cell = re.sub(r'\[\[([^\]|]+)\|([^\]]+)\]\]', r'\2', cell)
-    cell = re.sub(r'\[\[([^\]]+)\]\]', r'\1', cell)
-    # Remove template markup {{...}}
-    cell = re.sub(r'\{\{[^}]+\}\}', '', cell)
-    # Remove HTML tags
-    cell = re.sub(r'<[^>]+>', '', cell)
-    # Remove bold/italic
-    cell = re.sub(r"'{2,3}", '', cell)
-    # Collapse whitespace
-    cell = ' '.join(cell.split())
-    return cell.strip()
-
-
-def _extract_wiki_link(cell: str, host: str) -> str:
-    """Extract the first [[link]] from a cell and convert to full URL."""
-    match = re.search(r'\[\[([^\]|#]+)', cell)
-    if not match:
+def _build_description(content: str, full_name: str) -> str:
+    """Strip wikitext markup and return only the descriptive text."""
+    # Replace il templates with their name (space-separated so adjacent ones don't merge)
+    text = _IL_RE.sub(lambda m: ' ' + m.group(1) + ' ', content)
+    # Internal section links [[#sec|display]] → display; [[#sec]] → remove
+    text = re.sub(r'\[\[#[^\]|]+\|([^\]]*)\]\]', r'\1', text)
+    text = re.sub(r'\[\[#[^\]|]+\]\]', '', text)
+    text = _WIKILINK_RE.sub(lambda m: (m.group(2) or m.group(1)).strip(), text)
+    text = re.sub(r'\{\{[^}]+\}\}', '', text)
+    text = re.sub(r'<[^>]+>', '', text)
+    text = re.sub(r"'{2,3}", '', text)
+    text = ' '.join(text.split()).strip()
+    if text.lower() == full_name.lower():
         return ""
-    page = match.group(1).strip().replace(" ", "_")
-    return f"https://{host}/wiki/{page}"
+    # Strip if text merely leads with the full name
+    if text.lower().startswith(full_name.lower()):
+        text = re.sub(r'^[,\s.;/]+', '', text[len(full_name):]).strip()
+    # Clear description if it's just restating the full_name words (e.g. compound "X / Y")
+    full_words = set(re.sub(r'[^a-z0-9 ]', ' ', full_name.lower()).split())
+    text_words = set(re.sub(r'[^a-z0-9 ]', ' ', text.lower()).split())
+    if text_words and text_words <= full_words:
+        return ""
+    return text
 
 
-def _find_col(headers: list[str], candidates: list[str]) -> int | None:
-    for i, h in enumerate(headers):
-        h_lower = _clean_cell(h).lower()
-        for c in candidates:
-            if c in h_lower:
-                return i
-    return None
+def _clean_wikitext(text: str) -> str:
+    """Strip all wikitext markup and return plain text."""
+    text = _IL_RE.sub(lambda m: m.group(1), text)
+    text = re.sub(r'\[\[#[^\]|]+\|([^\]]*)\]\]', r'\1', text)
+    text = re.sub(r'\[\[#[^\]|]+\]\]', '', text)
+    text = _WIKILINK_RE.sub(lambda m: (m.group(2) or m.group(1)).strip(), text)
+    text = re.sub(r'\{\{[^}]+\}\}', '', text)
+    text = re.sub(r'<[^>]+>', '', text)
+    text = re.sub(r"'{2,3}", '', text)
+    return ' '.join(text.split()).strip()
 
 
 def _make_term_id(abbreviation: str, full_name: str) -> str:
